@@ -59,7 +59,12 @@ Reply with the replacement fragment only — no tags, no quotation marks around 
 
     directionTemplate:
 `- Author's direction — follow it faithfully, but express it in-character rather than retelling it: {{instruction}}`,
+
+    rawSystemTemplate:
+`You are a skilled co-author in an ongoing roleplay between {{user}} and {{char}}. Your job is to help the player of {{user}} write {{user}}'s messages. Below are the character, the setting and the chat so far.`,
 });
+
+const ROLES = ['system', 'user', 'assistant'];
 
 const DEFAULT_SETTINGS = Object.freeze({
     enabled: true,
@@ -69,6 +74,9 @@ const DEFAULT_SETTINGS = Object.freeze({
     stripName: true,
     clearInstruction: false,
     responseLength: 0,
+    usePreset: true,
+    role: 'system',
+    rawWorldInfo: true,
     history: [],
     ...DEFAULT_TEMPLATES,
 });
@@ -118,6 +126,15 @@ const STRINGS = {
         sReset: 'Reset',
         sClearHistory: 'Clear instruction history',
         historyCleared: 'Instruction history cleared',
+        presetOn: 'Preset: ON — the full prompt of your preset is used (main prompt, preset prompts, World Info, character card).\nClick to switch to a clean prompt without the preset.',
+        presetOff: 'Preset: OFF — a clean prompt: character card, persona, World Info and chat history, without the preset\'s prompts and prefill.\nClick to use the preset.',
+        roleTip: 'Role of the PersonaCue instruction message: {{role}}.\nClick to switch system → user → assistant.',
+        sMode: 'Generation',
+        sUsePreset: 'Use the preset (main prompt, preset prompts, jailbreak, prefill). Off = clean prompt without the preset',
+        sRawWI: 'Include World Info when the preset is off',
+        sRole: 'Role of the instruction message',
+        sRoleHelp: 'system — like ST\'s own quiet prompts; user — the most compatible choice; assistant — sent as a prefill, which many modern models (e.g. newer Claude and GPT) reject. The instruction is always moved to the very end of the request, so a preset\'s assistant prefill no longer ends the request. Works for Chat Completion; with Text Completion the role applies when the preset is off.',
+        sTplRawSystem: 'System prompt without the preset',
     },
     ru: {
         placeholder: 'Инструкция (необязательно): что должно произойти, тон, длина…',
@@ -156,6 +173,15 @@ const STRINGS = {
         sReset: 'Сбросить',
         sClearHistory: 'Очистить историю инструкций',
         historyCleared: 'История инструкций очищена',
+        presetOn: 'Пресет: ВКЛ — используется весь промпт пресета (main prompt, промпты пресета, World Info, карточка).\nНажмите, чтобы перейти на чистый промпт без пресета.',
+        presetOff: 'Пресет: ВЫКЛ — чистый промпт: карточка, персона, World Info и история чата, без промптов и префилла пресета.\nНажмите, чтобы использовать пресет.',
+        roleTip: 'Роль сообщения с инструкцией PersonaCue: {{role}}.\nНажмите, чтобы переключить system → user → assistant.',
+        sMode: 'Генерация',
+        sUsePreset: 'Учитывать пресет (main prompt, промпты пресета, джейлбрейк, префилл). Выкл. — чистый промпт без пресета',
+        sRawWI: 'Добавлять World Info, когда пресет выключен',
+        sRole: 'Роль сообщения с инструкцией',
+        sRoleHelp: 'system — как у тихих запросов ST; user — самый совместимый вариант; assistant — уходит как префилл, который многие современные модели (например, новые Claude и GPT) не принимают. Инструкция всегда переносится в самый конец запроса, поэтому assistant-префилл пресета больше не оказывается последним. Работает для Chat Completion; в Text Completion роль применяется, когда пресет выключен.',
+        sTplRawSystem: 'Системный промпт без пресета',
     },
 };
 
@@ -417,19 +443,178 @@ function undo() {
 let busy = false;
 let stopRequested = false;
 
-async function quietGenerate(prompt) {
+function responseLengthOverride() {
+    const length = Number(settings().responseLength);
+    return Number.isFinite(length) && length > 0 ? Math.round(length) : null;
+}
+
+function currentRole() {
+    const role = settings().role;
+    return ROLES.includes(role) ? role : 'system';
+}
+
+/**
+ * Instruction waiting to be re-roled / moved to the end of the next Chat Completion request.
+ * @type {{ text: string, role: string } | null}
+ */
+let pendingInjection = null;
+
+/**
+ * CHAT_COMPLETION_PROMPT_READY handler: SillyTavern always sends quiet prompts as a system
+ * message somewhere among the preset's control prompts. Pull our instruction out, give it the
+ * chosen role and put it last, so nothing (e.g. a preset's assistant prefill) comes after it.
+ */
+function onChatCompletionPromptReady(data) {
+    if (!pendingInjection || !data || data.dryRun || !Array.isArray(data.chat)) return;
+    const { text, role } = pendingInjection;
+    const chat = data.chat;
+    const key = text.slice(0, 80);
+
+    for (let i = chat.length - 1; i >= 0; i--) {
+        const message = chat[i];
+        if (typeof message?.content !== 'string' || !message.content.includes(key)) continue;
+
+        const content = message.content;
+        const exact = content.indexOf(text);
+        let ours;
+        let rest;
+        if (exact !== -1) {
+            ours = text;
+            rest = content.slice(0, exact) + content.slice(exact + text.length);
+        } else {
+            // Macros inside the draft were substituted by ST: take everything from our prefix on.
+            const start = content.indexOf(key);
+            ours = content.slice(start);
+            rest = content.slice(0, start);
+        }
+
+        if (rest.trim()) message.content = rest.trim();
+        else chat.splice(i, 1);
+
+        chat.push({ role, content: ours.trim() });
+        pendingInjection = null;
+        return;
+    }
+}
+
+/** Mode 1: full preset (generateQuietPrompt). */
+async function generateWithPreset(prompt) {
     const c = ctx();
     const fn = c.generateQuietPrompt;
     if (typeof fn !== 'function') throw new Error('generateQuietPrompt is not available in this SillyTavern version');
 
-    const length = Number(settings().responseLength);
-    const responseLength = Number.isFinite(length) && length > 0 ? Math.round(length) : null;
-
-    // SillyTavern ≥ 1.13 takes an options object; older versions take positional arguments.
-    if (fn.length === 0) {
-        return await fn({ quietPrompt: prompt, quietName: c.name1, responseLength, removeReasoning: true });
+    const responseLength = responseLengthOverride();
+    pendingInjection = c.mainApi === 'openai' ? { text: prompt, role: currentRole() } : null;
+    try {
+        // SillyTavern ≥ 1.13 takes an options object; older versions take positional arguments.
+        if (fn.length <= 1) {
+            return await fn({ quietPrompt: prompt, quietName: c.name1, responseLength, removeReasoning: true });
+        }
+        return await fn(prompt, false, false, null, c.name1, responseLength);
+    } finally {
+        pendingInjection = null;
     }
-    return await fn(prompt, false, false, null, c.name1, responseLength);
+}
+
+async function countTokens(text) {
+    const c = ctx();
+    try {
+        if (typeof c.getTokenCountAsync === 'function') return await c.getTokenCountAsync(text);
+    } catch (error) {
+        console.debug(LOG, 'token count failed', error);
+    }
+    return Math.ceil(text.length / 3);
+}
+
+function contextBudget() {
+    const c = ctx();
+    const isCC = c.mainApi === 'openai';
+    const maxContext = Number(isCC ? c.chatCompletionSettings?.openai_max_context : c.maxContext) || 8192;
+    const response = responseLengthOverride() ?? (Number(isCC ? c.chatCompletionSettings?.openai_max_tokens : c.textCompletionSettings?.amount_gen) || 400);
+    return { maxContext, response };
+}
+
+/** Builds the context block (card, persona, World Info, chat transcript) for the no-preset mode. */
+export async function buildRawContext(instructionPrompt) {
+    const c = ctx();
+    const s = settings();
+    const fields = typeof c.getCharacterCardFields === 'function' ? (c.getCharacterCardFields() ?? {}) : {};
+    const user = c.name1 || 'User';
+    const char = c.name2 || 'Character';
+
+    const sections = [fillTemplate(s.rawSystemTemplate, {})];
+    const character = [fields.description, fields.personality && `${char}'s personality: ${fields.personality}`].filter(Boolean).join('\n\n');
+    if (character) sections.push(`<character name="${char}">\n${character}\n</character>`);
+    if (fields.scenario) sections.push(`<scenario>\n${fields.scenario}\n</scenario>`);
+    if (fields.persona) sections.push(`<persona name="${user}">\n${fields.persona}\n</persona>`);
+
+    const messages = (Array.isArray(c.chat) ? c.chat : [])
+        .filter((m) => m && !m.is_system && typeof m.mes === 'string' && m.mes.trim())
+        .map((m) => `${m.name || (m.is_user ? user : char)}: ${m.mes.trim()}`);
+
+    if (s.rawWorldInfo && typeof c.getWorldInfoPrompt === 'function') {
+        try {
+            const { maxContext } = contextBudget();
+            const scan = [...messages].reverse();
+            const globalScanData = {
+                personaDescription: fields.persona ?? '',
+                characterDescription: fields.description ?? '',
+                characterPersonality: fields.personality ?? '',
+                characterDepthPrompt: fields.charDepthPrompt ?? '',
+                scenario: fields.scenario ?? '',
+                creatorNotes: fields.creatorNotes ?? '',
+                trigger: 'quiet',
+            };
+            const wi = await c.getWorldInfoPrompt(scan, maxContext, true, globalScanData);
+            const lore = [wi?.worldInfoBefore, wi?.worldInfoAfter].filter((x) => x && String(x).trim()).join('\n').trim();
+            if (lore) sections.push(`<lore>\n${lore}\n</lore>`);
+        } catch (error) {
+            console.warn(LOG, 'World Info scan failed', error);
+        }
+    }
+
+    const head = sections.join('\n\n');
+    const { maxContext, response } = contextBudget();
+    let budget = maxContext - response - (await countTokens(head)) - (await countTokens(instructionPrompt)) - 64;
+
+    const picked = [];
+    for (let i = messages.length - 1; i >= 0; i--) {
+        const cost = await countTokens(messages[i]) + 2;
+        if (cost > budget) break;
+        budget -= cost;
+        picked.unshift(messages[i]);
+    }
+
+    const transcript = picked.length ? `\n\n<chat>\n${picked.join('\n\n')}\n</chat>` : '';
+    return head + transcript;
+}
+
+/** Mode 2: clean prompt without the preset (generateRaw). */
+async function generateWithoutPreset(prompt) {
+    const c = ctx();
+    const fn = c.generateRaw;
+    if (typeof fn !== 'function') throw new Error('generateRaw is not available in this SillyTavern version');
+
+    const isCC = c.mainApi === 'openai';
+    const contextBlock = await buildRawContext(prompt);
+    const messages = [
+        { role: 'system', content: contextBlock },
+        { role: currentRole(), content: prompt },
+    ];
+    // Text Completion: no "Name:" prefixes on our own blocks; in plain (non-instruct) mode start the reply as {{user}}.
+    if (!isCC) messages.forEach((m) => { m.name = ''; });
+    const instruct = Boolean(c.powerUserSettings?.instruct?.enabled);
+    const prefill = !isCC && !instruct ? `${c.name1}:` : '';
+    const responseLength = responseLengthOverride();
+
+    if (fn.length <= 1) {
+        return await fn({ prompt: messages, systemPrompt: '', responseLength, prefill, trimNames: true });
+    }
+    return await fn(messages, null, false, false, '', responseLength);
+}
+
+async function generateText(prompt) {
+    return settings().usePreset ? await generateWithPreset(prompt) : await generateWithoutPreset(prompt);
 }
 
 /**
@@ -456,7 +641,7 @@ async function runGeneration(prompt, action) {
     el.readOnly = true;
 
     try {
-        const result = await quietGenerate(prompt);
+        const result = await generateText(prompt);
         if (stopRequested) {
             toastr.info(t('stopped'));
             return null;
@@ -674,6 +859,8 @@ function renderBar() {
                 <input id="pc_instruction" class="text_pole" type="text" list="pc_history" autocomplete="off"
                     placeholder="${escapeHtml(t('placeholder'))}" title="${escapeHtml(t('tipInstruction'))}">
                 <datalist id="pc_history"></datalist>
+                <div id="pc_preset_toggle" class="pc-chip" role="button" tabindex="0"><i class="fa-solid fa-layer-group"></i></div>
+                <div id="pc_role_toggle" class="pc-chip pc-role" role="button" tabindex="0"></div>
             </div>
             <div class="pc-buttons">
                 ${button('impersonate', 'fa-user-pen', 'impersonate', 'tipImpersonate')}
@@ -702,6 +889,18 @@ function renderBar() {
         }
     });
 
+    bar.on('mousedown', '.pc-chip', (e) => e.preventDefault());
+    bar.on('click keydown', '#pc_preset_toggle', (e) => {
+        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        setOption('usePreset', !settings().usePreset);
+    });
+    bar.on('click keydown', '#pc_role_toggle', (e) => {
+        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        setOption('role', ROLES[(ROLES.indexOf(currentRole()) + 1) % ROLES.length]);
+    });
+
     $('#pc_instruction')
         .on('keydown', (e) => {
             if (handleHotkey(e)) return;
@@ -723,6 +922,26 @@ function renderBar() {
 function applyVisibility() {
     const s = settings();
     $('#pc_bar').toggleClass('pc-hidden', !s.enabled).toggleClass('pc-compact', !!s.compact);
+
+    const role = currentRole();
+    $('#pc_preset_toggle')
+        .toggleClass('pc-on', !!s.usePreset)
+        .attr('title', t(s.usePreset ? 'presetOn' : 'presetOff'));
+    $('#pc_role_toggle')
+        .text({ system: 'SYS', user: 'USER', assistant: 'ASST' }[role])
+        .toggleClass('pc-warn', role === 'assistant')
+        .attr('title', t('roleTip').replace('{{role}}', role));
+}
+
+/** Changes an option from the bar and keeps the settings panel in sync. */
+function setOption(key, value) {
+    settings()[key] = value;
+    $(`#pc_settings [data-key="${key}"]`).each(function () {
+        if (this.type === 'checkbox') $(this).prop('checked', !!value);
+        else $(this).val(value);
+    });
+    applyVisibility();
+    save();
 }
 
 function setBusy(action, isBusy) {
@@ -792,6 +1011,7 @@ const TEMPLATE_FIELDS = [
     ['continueTemplate', 'sTplContinue', 12],
     ['rewriteTemplate', 'sTplRewrite', 12],
     ['directionTemplate', 'sTplDirection', 2],
+    ['rawSystemTemplate', 'sTplRawSystem', 3],
 ];
 
 function renderSettings() {
@@ -823,6 +1043,15 @@ function renderSettings() {
                     <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
+                    <b class="pc-section">${escapeHtml(t('sMode'))}</b>
+                    ${checkbox('pc_use_preset', 'usePreset', 'sUsePreset')}
+                    ${checkbox('pc_raw_wi', 'rawWorldInfo', 'sRawWI')}
+                    <label for="pc_role">${escapeHtml(t('sRole'))}</label>
+                    <select id="pc_role" class="text_pole" data-key="role">
+                        ${ROLES.map((r) => `<option value="${r}" ${currentRole() === r ? 'selected' : ''}>${r}</option>`).join('')}
+                    </select>
+                    <small class="pc-help">${escapeHtml(t('sRoleHelp'))}</small>
+                    <hr>
                     ${checkbox('pc_enabled', 'enabled', 'sEnabled')}
                     ${checkbox('pc_compact', 'compact', 'sCompact')}
                     ${checkbox('pc_hotkeys', 'hotkeys', 'sHotkeys')}
@@ -862,6 +1091,9 @@ function renderSettings() {
         applyVisibility();
         refreshState();
         save();
+    });
+    root.on('change', '#pc_role', function () {
+        setOption('role', String($(this).val()));
     });
     root.on('input', '#pc_length', function () {
         const value = Number($(this).val());
@@ -953,6 +1185,9 @@ jQuery(async () => {
 
         const { eventSource, eventTypes, event_types } = ctx();
         const types = eventTypes ?? event_types;
+        if (eventSource && types?.CHAT_COMPLETION_PROMPT_READY) {
+            eventSource.on(types.CHAT_COMPLETION_PROMPT_READY, onChatCompletionPromptReady);
+        }
         if (eventSource && types?.CHAT_CHANGED) {
             eventSource.on(types.CHAT_CHANGED, () => {
                 undoStack.length = 0;
