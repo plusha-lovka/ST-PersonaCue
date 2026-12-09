@@ -37,6 +37,47 @@
     font-size: calc(var(--mainFontSize) * 0.9);
 }
 
+/* Preset / role toggles next to the instruction field */
+#pc_bar .pc-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-width: 26px;
+    height: 24px;
+    padding: 0 6px;
+    border: 1px solid var(--SmartThemeBorderColor);
+    border-radius: 6px;
+    color: var(--SmartThemeBodyColor);
+    font-size: calc(var(--mainFontSize) * 0.7);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    user-select: none;
+    opacity: 0.45;
+    transition: opacity 0.15s, border-color 0.15s;
+}
+
+#pc_bar .pc-chip:hover,
+#pc_bar .pc-chip:focus-visible {
+    opacity: 0.9;
+}
+
+#pc_bar #pc_preset_toggle.pc-on {
+    opacity: 1;
+    border-color: var(--SmartThemeQuoteColor);
+    color: var(--SmartThemeQuoteColor);
+}
+
+#pc_bar .pc-role {
+    opacity: 0.8;
+}
+
+#pc_bar .pc-role.pc-warn {
+    color: var(--warning, #e8a33d);
+    border-color: var(--warning, #e8a33d);
+}
+
 #pc_bar .pc-buttons {
     display: flex;
     flex: 0 0 auto;
@@ -128,6 +169,16 @@
 }
 
 /* Settings */
+
+.pc-settings .pc-section {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.pc-settings select#pc_role {
+    width: fit-content;
+    min-width: 140px;
+}
 
 .pc-settings .inline-drawer-content > label:not(.checkbox_label) {
     display: block;
