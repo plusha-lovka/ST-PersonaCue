@@ -1,0 +1,163 @@
+/* PersonaCue — bar above the chat input */
+
+#pc_bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 6px 2px;
+}
+
+#pc_bar.pc-hidden {
+    display: none;
+}
+
+#pc_bar .pc-instruction-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+#pc_bar .pc-lead {
+    opacity: 0.6;
+    flex: 0 0 auto;
+}
+
+#pc_bar #pc_instruction {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 3px 8px;
+    min-height: 0;
+    height: auto;
+    font-size: calc(var(--mainFontSize) * 0.9);
+}
+
+#pc_bar .pc-buttons {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 4px;
+}
+
+#pc_bar .pc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border: 1px solid var(--SmartThemeBorderColor);
+    border-radius: 6px;
+    background-color: var(--black30a, rgba(0, 0, 0, 0.3));
+    color: var(--SmartThemeBodyColor);
+    font-size: calc(var(--mainFontSize) * 0.85);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    opacity: 0.8;
+    transition: opacity 0.15s, border-color 0.15s, filter 0.15s;
+}
+
+#pc_bar .pc-btn:hover,
+#pc_bar .pc-btn:focus-visible {
+    opacity: 1;
+    filter: brightness(1.2);
+}
+
+/* The action that Enter in the instruction field will run */
+#pc_bar .pc-btn.pc-default {
+    border-color: var(--SmartThemeQuoteColor);
+    opacity: 1;
+}
+
+#pc_bar .pc-btn.pc-disabled {
+    opacity: 0.35;
+    cursor: default;
+    filter: none;
+}
+
+#pc_bar .pc-btn.pc-icon-only span,
+#pc_bar.pc-compact .pc-btn span {
+    display: none;
+}
+
+#pc_bar .pc-stop {
+    display: none;
+    color: var(--warning, #e8a33d);
+}
+
+#pc_bar.pc-busy .pc-stop {
+    display: inline-flex;
+    opacity: 1;
+}
+
+#pc_bar.pc-busy .pc-btn:not(.pc-stop) {
+    pointer-events: none;
+    opacity: 0.4;
+}
+
+#pc_bar.pc-busy .pc-btn.pc-running {
+    opacity: 1;
+    border-color: var(--SmartThemeQuoteColor);
+}
+
+#pc_bar .pc-btn.pc-running i {
+    animation: pc-pulse 1s ease-in-out infinite;
+}
+
+#send_textarea.pc-locked {
+    opacity: 0.6;
+}
+
+@keyframes pc-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
+}
+
+/* Narrow screens: icons only, instruction takes its own row */
+@media screen and (max-width: 1000px) {
+    #pc_bar .pc-btn span {
+        display: none;
+    }
+
+    #pc_bar .pc-btn {
+        padding: 4px 10px;
+    }
+}
+
+/* Settings */
+
+.pc-settings .inline-drawer-content > label:not(.checkbox_label) {
+    display: block;
+    margin-top: 6px;
+}
+
+.pc-settings #pc_clear_history {
+    margin-top: 8px;
+    width: fit-content;
+}
+
+.pc-settings .pc-help {
+    display: block;
+    opacity: 0.8;
+    margin-bottom: 6px;
+}
+
+.pc-settings .pc-template {
+    margin-bottom: 8px;
+}
+
+.pc-settings .pc-template-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.pc-settings .pc-template-input {
+    width: 100%;
+    font-family: var(--monoFontFamily, monospace);
+    font-size: calc(var(--mainFontSize) * 0.85);
+}
