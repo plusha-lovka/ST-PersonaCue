@@ -1,0 +1,775 @@
+/* ==========================================================================
+   SANGUINE RELIQUARY — a gothic theme for SillyTavern
+   Ebony, engraved silver and blood on the frames.
+   Built file: svg-tokens are replaced with inline data-URI SVGs.
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Cormorant+SC:wght@500;600;700&family=UnifrakturMaguntia&display=swap');
+
+:root {
+  --sr-ebony: #0a0708;
+  --sr-crypt: #0f0a0b;
+  --sr-coffin: #120d0e;
+  --sr-oxblood: #1c0a0e;
+  --sr-wine: #4a0f16;
+  --sr-wine-hot: #5a0f17;
+  --sr-blood: #c41e2a;
+  --sr-blood-line: rgba(196, 30, 42, .42);
+  --sr-silver: #ddd6ca;
+  --sr-silver-line: rgba(221, 214, 202, .28);
+  --sr-bone: #efe9de;
+  --sr-ash: #a39b91;
+  --sr-dust: #6f6862;
+
+  --sr-serif: 'Cormorant Garamond', 'Times New Roman', serif;
+  --sr-caps: 'Cormorant SC', 'Cormorant Garamond', serif;
+  --sr-gothic: 'UnifrakturMaguntia', 'Cormorant SC', serif;
+
+  /* big avatars: 200 x 260 frame ratio */
+  --sr-ava-w: 140px;
+  --sr-ava-h: 182px;
+
+  --mainFontFamily: var(--sr-serif);
+}
+
+/* ---------- base ---------- */
+body {
+  background-color: var(--sr-ebony);
+  font-family: var(--sr-serif);
+}
+::selection { background: var(--sr-blood); color: #fff; }
+a { color: #e8a3a6; }
+a:hover { color: var(--sr-bone); }
+
+#bg1, #bg_custom {
+  filter: grayscale(.45) sepia(.25) brightness(.5) contrast(1.05);
+}
+#sheld::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(40, 8, 12, .35), rgba(10, 7, 8, .85) 75%);
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--sr-wine) !important;
+  border: 1px solid var(--sr-blood-line) !important;
+  border-radius: 0 !important;
+}
+
+h1, h2, h3, h4, h5,
+.standoutHeader,
+.inline-drawer-header,
+.inline-drawer-toggle b,
+.range-block-title,
+.popup-title,
+#rm_button_selected_ch h2 {
+  font-family: var(--sr-caps) !important;
+  letter-spacing: .04em;
+  color: var(--sr-bone);
+}
+#top-bar h3, .drawer-content > h3, .drawer-content h3:first-child {
+  font-family: var(--sr-gothic) !important;
+  font-weight: 400;
+  letter-spacing: .02em;
+}
+
+/* ---------- top bar + coloured icons ---------- */
+#top-bar {
+  background: var(--sr-crypt) !important;
+  border-bottom: 1px solid var(--sr-silver-line);
+  box-shadow: 0 1px 0 var(--sr-ebony), 0 2px 0 var(--sr-blood-line), 0 8px 24px rgba(0, 0, 0, .6) !important;
+  backdrop-filter: none !important;
+}
+#top-settings-holder .drawer-icon {
+  width: 30px !important;
+  height: 30px !important;
+  font-size: 0 !important;
+  background: no-repeat center / contain;
+  opacity: .8;
+  filter: none;
+  transition: opacity .2s, filter .2s, transform .2s;
+}
+#top-settings-holder .drawer-icon::before { content: '' !important; }
+#top-settings-holder .drawer-icon:hover { opacity: 1; filter: drop-shadow(0 0 6px rgba(196, 30, 42, .65)); }
+#top-settings-holder .drawer-icon.openIcon {
+  opacity: 1;
+  transform: translateY(-1px);
+  filter: drop-shadow(0 0 8px rgba(196, 30, 42, .9));
+}
+#ai-config-button .drawer-icon { background-image: svg(icon-sliders); }
+#sys-settings-button .drawer-icon { background-image: svg(icon-plug); }
+#advanced-formatting-button .drawer-icon { background-image: svg(icon-quill); }
+#WI-SP-button .drawer-icon { background-image: svg(icon-grimoire); }
+#user-settings-button .drawer-icon { background-image: svg(icon-rosette); }
+#backgrounds-button .drawer-icon { background-image: svg(icon-mirror); }
+#extensions-settings-button .drawer-icon { background-image: svg(icon-casket); }
+#persona-management-button .drawer-icon { background-image: svg(icon-mask); }
+#rightNavHolder .drawer-icon { background-image: svg(icon-cameo); }
+
+/* every other Font Awesome glyph: engraved silver bleeding into red */
+.fa-solid:not(.caution):not(.text_danger):not(.text_warning):not(.redOverlayGlow)::before,
+.fa-regular:not(.caution):not(.text_danger):not(.text_warning)::before,
+.fa:not(.caution)::before {
+  background: linear-gradient(165deg, var(--sr-bone) 25%, #c9a9a2 55%, var(--sr-blood) 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.caution, .text_danger { color: #e0444e !important; }
+
+/* ---------- panels, drawers, popups ---------- */
+.drawer-content,
+#left-nav-panel,
+#right-nav-panel,
+.popup,
+#floatingPrompt,
+#cfgConfig,
+#logprobsViewer,
+.list-group,
+#completion_prompt_manager_popup {
+  background-color: rgba(15, 10, 11, .97) !important;
+  border: 1px solid var(--sr-silver-line) !important;
+  border-radius: 2px !important;
+  box-shadow: inset 0 0 0 4px var(--sr-crypt), inset 0 0 0 5px var(--sr-blood-line), 0 16px 48px rgba(0, 0, 0, .8) !important;
+  backdrop-filter: none !important;
+}
+.inline-drawer-header {
+  border-bottom: 1px solid var(--sr-silver-line);
+}
+
+/* side drawers never shrink below a usable width, even with a wide chat */
+@media (min-width: 1001px) {
+  .fillLeft,
+  .fillRight {
+    width: max(calc((100dvw - var(--sheldWidth) - 2px) / 2), min(460px, 46vw)) !important;
+    z-index: 3001 !important;
+  }
+  .fillRight { left: auto !important; right: 0 !important; }
+}
+
+/* buttons */
+.menu_button,
+.popup-button-ok,
+.popup-button-cancel,
+.popup-button-custom {
+  background-color: var(--sr-coffin) !important;
+  border: 1px solid var(--sr-silver-line) !important;
+  border-radius: 2px !important;
+  color: var(--sr-bone) !important;
+  filter: none !important;
+  transition: border-color .2s, box-shadow .2s;
+}
+.menu_button:hover,
+.popup-button-ok:hover {
+  border-color: var(--sr-blood) !important;
+  box-shadow: 0 0 10px rgba(196, 30, 42, .35);
+}
+.menu_button.active, .menu_button.toggleEnabled, .popup-button-ok {
+  background-color: var(--sr-wine) !important;
+  border-color: var(--sr-blood) !important;
+}
+.menu_button.caution, .menu_button.redWarningBG { border-color: var(--sr-blood) !important; }
+
+/* label font only where the button holds text, never on an icon glyph */
+.menu_button:not(.fa-solid):not(.fa-regular):not(.fa),
+.popup-button-ok,
+.popup-button-cancel,
+.popup-button-custom {
+  font-family: var(--sr-caps);
+  font-weight: 600;
+  letter-spacing: .05em;
+}
+
+/* text fields */
+.text_pole,
+textarea,
+select,
+input[type="text"],
+input[type="number"],
+input[type="search"],
+.select2-container .select2-selection {
+  background-color: var(--sr-crypt) !important;
+  border: 1px solid var(--sr-silver-line) !important;
+  border-radius: 2px !important;
+  color: var(--sr-bone);
+  font-family: var(--sr-serif);
+}
+.text_pole:focus, textarea:focus, select:focus, input[type="text"]:focus, input[type="number"]:focus {
+  border-color: var(--sr-blood) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 1px var(--sr-blood-line);
+}
+::placeholder { color: var(--sr-ash) !important; font-style: italic; opacity: 1; }
+
+/* ---------- chat: wide bubbles ---------- */
+#chat {
+  padding: 18px 14px 0 !important;
+  background-color: transparent !important;
+}
+#chat .mes {
+  gap: 0;
+  padding: 20px 26px 18px !important;
+  margin: 0 0 26px !important;
+  background: var(--sr-coffin) !important;
+  border: 1px solid var(--sr-silver-line) !important;
+  border-radius: 2px !important;
+  box-shadow: inset 0 0 0 5px var(--sr-coffin), inset 0 0 0 6px var(--sr-blood-line), 0 10px 30px rgba(0, 0, 0, .55) !important;
+  backdrop-filter: none !important;
+}
+#chat .mes::before,
+#chat .mes::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  transform: rotate(45deg);
+  background: var(--sr-blood);
+  pointer-events: none;
+}
+#chat .mes::before { left: -5px; top: -5px; }
+#chat .mes::after { right: -5px; bottom: -5px; }
+
+#chat .mes[is_user="true"] {
+  flex-direction: row-reverse;
+  background: var(--sr-oxblood) !important;
+  border-color: rgba(196, 30, 42, .55) !important;
+  box-shadow: inset 0 0 0 5px var(--sr-oxblood), inset 0 0 0 6px rgba(221, 214, 202, .18), 0 10px 30px rgba(0, 0, 0, .55) !important;
+}
+#chat .mes[is_user="true"]::before { left: auto; right: -5px; background: var(--sr-bone); }
+#chat .mes[is_user="true"]::after { right: auto; left: -5px; background: var(--sr-bone); }
+
+#chat .mes[is_system="true"] {
+  background: transparent !important;
+  border-style: dashed !important;
+  box-shadow: none !important;
+}
+#chat .mes.selected { background: #3a0a10 !important; }
+
+#chat .mes_block { min-width: 0; }
+
+/* ---------- big framed avatars ---------- */
+#chat .mes .mesAvatarWrapper {
+  flex: none;
+  margin: 0 22px 0 0;
+  padding-bottom: 6px !important;
+  gap: 2px;
+}
+#chat .mes .avatar {
+  position: relative;
+  flex: none;
+  width: var(--sr-ava-w) !important;
+  height: var(--sr-ava-h) !important;
+  border-radius: 0 !important;
+  overflow: visible;
+}
+#chat .mes .avatar img {
+  position: absolute;
+  left: 14%;
+  top: 13.1%;
+  width: 72% !important;
+  height: 75.4% !important;
+  object-fit: cover;
+  border: 0 !important;
+  border-radius: 50% !important;
+  box-shadow: none !important;
+  background: var(--sr-wine);
+}
+#chat .mes .avatar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: svg(frame-char) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .7));
+}
+/* user (persona): pointed arch in thorns */
+#chat .mes[is_user="true"] .avatar img {
+  left: 22%;
+  top: 8.5%;
+  width: 56% !important;
+  height: 86.2% !important;
+  border-radius: 0 !important;
+  -webkit-mask: svg(arch-mask) center / 100% 100% no-repeat;
+  mask: svg(arch-mask) center / 100% 100% no-repeat;
+}
+#chat .mes[is_user="true"] .avatar::after { background-image: svg(frame-user); }
+#chat .mes[is_user="true"] .mesAvatarWrapper { margin: 0 0 0 22px; }
+
+#chat .mesIDDisplay,
+#chat .mes_timer,
+#chat .tokenCounterDisplay {
+  font-family: var(--sr-caps);
+  font-size: calc(var(--mainFontSize) * .85);
+  color: var(--sr-ash);
+  text-align: center;
+}
+
+/* name row */
+#chat .mes .ch_name { align-items: center; }
+#chat .mes .ch_name > .flex-container.flex1 { align-items: center; }
+#chat .mes .ch_name > .flex-container.flex1::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  min-width: 30px;
+  margin: 0 12px;
+  background: linear-gradient(90deg, rgba(196, 30, 42, .75), rgba(221, 214, 202, 0));
+}
+#chat .mes[is_user="true"] .ch_name > .flex-container.flex1::after {
+  background: linear-gradient(90deg, rgba(221, 214, 202, .6), rgba(221, 214, 202, 0));
+}
+#chat .mes .name_text {
+  font-family: var(--sr-caps) !important;
+  font-weight: 700;
+  font-size: calc(var(--mainFontSize) * 1.5);
+  letter-spacing: .04em;
+  color: var(--sr-bone) !important;
+}
+#chat .mes .timestamp {
+  font-family: var(--sr-caps);
+  font-size: calc(var(--mainFontSize) * .85);
+  color: var(--sr-ash);
+  margin-left: 10px;
+}
+
+/* message text */
+#chat .mes_text {
+  font-family: var(--sr-serif);
+  font-size: calc(var(--mainFontSize) * 1.25);
+  line-height: 1.55;
+  color: var(--SmartThemeBodyColor);
+  padding-top: 6px;
+}
+#chat .mes_text p { margin: .25em 0 .7em; }
+#chat .mes_text q { color: var(--SmartThemeQuoteColor); }
+#chat .mes_text em, #chat .mes_text i { color: var(--SmartThemeEmColor); }
+#chat .mes_text blockquote {
+  border-left: 0;
+  border-top: 1px solid var(--sr-silver-line);
+  border-bottom: 1px solid var(--sr-silver-line);
+  padding: .4em 1em;
+  font-style: italic;
+}
+#chat .mes_text code, #chat .mes_text pre {
+  background: var(--sr-ebony) !important;
+  border: 1px solid var(--sr-silver-line);
+  border-radius: 2px;
+}
+#chat .mes_text hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--sr-blood), transparent);
+}
+
+/* message actions + swipes */
+#chat .mes_button,
+#chat .extraMesButtonsHint,
+#chat .swipe_left,
+#chat .swipe_right {
+  opacity: .65;
+  transition: opacity .2s, filter .2s;
+}
+#chat .mes_button:hover,
+#chat .extraMesButtonsHint:hover,
+#chat .swipe_left:hover,
+#chat .swipe_right:hover {
+  opacity: 1;
+  filter: drop-shadow(0 0 5px rgba(196, 30, 42, .8));
+}
+#chat .mes_edit,
+#chat .mes_buttons .mes_edit {
+  font-size: 0 !important;
+  width: 22px;
+  height: 22px;
+  background: svg(icon-quill) center / 20px no-repeat;
+}
+#chat .mes_edit::before { content: '' !important; }
+.swipes-counter {
+  font-family: var(--sr-caps);
+  color: var(--sr-ash);
+}
+
+/* reasoning block */
+.mes_reasoning_details {
+  border: 1px dashed var(--sr-silver-line) !important;
+  border-radius: 2px !important;
+  background: rgba(10, 7, 8, .5);
+}
+.mes_reasoning_header_title { font-family: var(--sr-caps); color: var(--sr-ash); }
+
+/* ---------- input bar ---------- */
+#send_form {
+  background: var(--sr-crypt) !important;
+  border: 1px solid var(--sr-silver-line) !important;
+  border-radius: 2px !important;
+  box-shadow: inset 0 0 0 4px var(--sr-crypt), inset 0 0 0 5px var(--sr-blood-line), 0 -6px 24px rgba(0, 0, 0, .5) !important;
+  backdrop-filter: none !important;
+}
+#send_textarea {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--sr-bone);
+  font-family: var(--sr-serif) !important;
+  font-size: calc(var(--mainFontSize) * 1.2) !important;
+}
+#options_button,
+#extensionsMenuButton,
+#mes_continue,
+#mes_impersonate,
+#send_but {
+  width: 30px !important;
+  height: 30px !important;
+  font-size: 0 !important;
+  margin: 0 4px;
+  background: no-repeat center / 26px;
+  opacity: .85;
+  transition: opacity .2s, filter .2s;
+}
+#options_button::before,
+#extensionsMenuButton::before,
+#mes_continue::before,
+#mes_impersonate::before,
+#send_but::before { content: '' !important; }
+#options_button { background-image: svg(icon-thorns); }
+#extensionsMenuButton { background-image: svg(icon-candle); }
+#mes_continue { background-image: svg(icon-chalice); }
+#mes_impersonate { background-image: svg(icon-mask); }
+#send_but { background-image: svg(icon-dagger); background-size: 28px; }
+#options_button:hover,
+#extensionsMenuButton:hover,
+#mes_continue:hover,
+#mes_impersonate:hover,
+#send_but:hover {
+  opacity: 1;
+  filter: drop-shadow(0 0 6px rgba(196, 30, 42, .85));
+}
+#options, #extensionsMenu, .options-content, .list-group {
+  font-family: var(--sr-serif);
+}
+
+/* ---------- sliders: silver bead chain + reliquary jewel ---------- */
+input[type="range"],
+input[type="range"].neo-range-slider {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  height: 24px !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  background:
+    radial-gradient(circle, #8d8680 1.3px, transparent 1.8px) 0 50% / 9px 9px repeat-x,
+    linear-gradient(#4a3a3c, #4a3a3c) 0 50% / 100% 1px no-repeat !important;
+  cursor: pointer !important;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 24px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: svg(thumb) center / contain no-repeat !important;
+  transition: filter .2s, transform .2s;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 24px;
+  border: 0;
+  border-radius: 0;
+  background: svg(thumb) center / contain no-repeat;
+}
+input[type="range"]::-moz-range-progress { height: 3px; background: var(--sr-blood); }
+input[type="range"]:hover::-webkit-slider-thumb,
+input[type="range"]:focus-visible::-webkit-slider-thumb {
+  filter: drop-shadow(0 0 5px rgba(196, 30, 42, .9));
+  transform: scale(1.12);
+}
+input[type="range"]:focus-visible { outline: 1px dashed var(--sr-blood) !important; outline-offset: 3px; }
+
+/* zen sliders (jQuery UI) */
+.ui-slider {
+  background:
+    radial-gradient(circle, #8d8680 1.3px, transparent 1.8px) 0 50% / 9px 9px repeat-x,
+    linear-gradient(#4a3a3c, #4a3a3c) 0 50% / 100% 1px no-repeat !important;
+  border: 0 !important;
+}
+.ui-slider .ui-slider-handle {
+  width: auto !important;
+  min-width: 44px;
+  background: var(--sr-coffin) !important;
+  border: 1px solid var(--sr-blood) !important;
+  border-radius: 2px !important;
+  color: var(--sr-bone) !important;
+  font-family: var(--sr-caps);
+  box-shadow: 0 0 10px rgba(196, 30, 42, .35) !important;
+}
+.range-block-counter input,
+.neo-range-input {
+  background: var(--sr-coffin) !important;
+  border: 1px solid var(--sr-blood-line) !important;
+  border-radius: 0 !important;
+  color: var(--sr-bone) !important;
+  font-family: var(--monoFontFamily);
+}
+
+/* ---------- toggles: checkbox → diamond switch ---------- */
+input[type="checkbox"]:not(.del_checkbox):not(#nav-toggle):not([id$="_pin"]) {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  position: relative;
+  display: inline-block !important;
+  flex: none;
+  width: 40px !important;
+  height: 22px !important;
+  margin: 0 6px 0 0;
+  border: 1px solid rgba(221, 214, 202, .38) !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  background: var(--sr-crypt) !important;
+  box-shadow: inset 0 0 0 3px var(--sr-crypt) !important;
+  filter: none !important;
+  overflow: visible !important;
+  transform: none !important;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, box-shadow .2s;
+}
+input[type="checkbox"]:not(.del_checkbox):not(#nav-toggle):not([id$="_pin"])::before {
+  content: '' !important;
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 12px !important;
+  height: 12px !important;
+  transform: rotate(45deg) !important;
+  clip-path: none !important;
+  background: #8d8680;
+  box-shadow: none !important;
+  transition: left .2s, background .2s, box-shadow .2s;
+}
+input[type="checkbox"]:not(.del_checkbox):not(#nav-toggle):not([id$="_pin"]):checked {
+  background: var(--sr-wine-hot) !important;
+  border-color: var(--sr-blood) !important;
+  box-shadow: 0 0 10px rgba(196, 30, 42, .45), inset 0 0 0 3px #3a0a10 !important;
+}
+input[type="checkbox"]:not(.del_checkbox):not(#nav-toggle):not([id$="_pin"]):checked::before {
+  left: 22px;
+  background: var(--sr-bone);
+  box-shadow: inset 0 0 0 3px var(--sr-bone), inset 0 0 0 6px var(--sr-blood) !important;
+}
+input[type="checkbox"]:not(.del_checkbox):not(#nav-toggle):not([id$="_pin"]):focus-visible {
+  outline: 1px dashed var(--sr-blood) !important;
+  outline-offset: 3px;
+}
+input[type="checkbox"]:disabled { opacity: .4; }
+
+/* radios → diamonds */
+input[type="radio"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin: 0 8px 0 4px;
+  transform: rotate(45deg);
+  border: 1px solid var(--sr-silver);
+  background: var(--sr-crypt);
+  box-shadow: inset 0 0 0 3px var(--sr-crypt);
+  cursor: pointer;
+}
+input[type="radio"]:checked { background: var(--sr-blood); border-color: var(--sr-bone); }
+
+/* ---------- prompt manager: the ledger ---------- */
+#completion_prompt_manager .completion_prompt_manager_header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: .2em .2em .6em;
+  font-family: var(--sr-caps);
+  color: var(--sr-ash);
+  letter-spacing: .08em;
+}
+#completion_prompt_manager .completion_prompt_manager_header_advanced span {
+  font-family: var(--sr-gothic);
+  font-size: calc(var(--mainFontSize) * 2);
+  color: var(--sr-bone);
+  letter-spacing: .02em;
+}
+#completion_prompt_manager #completion_prompt_manager_list {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  gap: 5px;
+  counter-reset: sr-pm;
+}
+#completion_prompt_manager #completion_prompt_manager_list li {
+  grid-template-columns: 4fr 104px 56px;
+  margin-bottom: 0 !important;
+}
+#completion_prompt_manager .completion_prompt_manager_list_head {
+  font-family: var(--sr-caps);
+  letter-spacing: .14em;
+  color: var(--sr-ash);
+}
+#completion_prompt_manager .completion_prompt_manager_list_separator hr {
+  background-image: linear-gradient(90deg, transparent, var(--sr-blood), transparent) !important;
+}
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt {
+  counter-increment: sr-pm;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: .3em .6em .3em .5em !important;
+  background: #160f11;
+  border: 1px solid var(--sr-blood-line) !important;
+  border-radius: 0 !important;
+  transition: background .2s, border-color .2s;
+}
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt:hover {
+  border-color: var(--sr-blood) !important;
+  background: #1c1114;
+}
+#completion_prompt_manager .completion_prompt_manager_prompt .drag-handle {
+  color: var(--sr-dust);
+  margin-right: .4em;
+}
+#completion_prompt_manager .completion_prompt_manager_prompt_name {
+  font-family: var(--sr-serif);
+  font-size: calc(var(--mainFontSize) * 1.15);
+  font-weight: 600;
+  color: var(--sr-bone);
+}
+#completion_prompt_manager .completion_prompt_manager_prompt_name::before {
+  content: counter(sr-pm, upper-roman);
+  display: inline-block;
+  min-width: 2.8em;
+  font-family: var(--sr-caps);
+  font-size: .85em;
+  font-weight: 600;
+  color: var(--sr-blood);
+}
+#completion_prompt_manager .completion_prompt_manager_prompt_name a { color: var(--sr-bone) !important; }
+#completion_prompt_manager .completion_prompt_manager_prompt .prompt_manager_prompt_tokens {
+  font-family: var(--monoFontFamily);
+  color: var(--sr-bone);
+}
+
+/* disabled entries: struck through in blood */
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt.completion_prompt_manager_prompt_disabled {
+  background: #0d0909;
+  border-color: rgba(221, 214, 202, .1) !important;
+}
+#completion_prompt_manager .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name,
+#completion_prompt_manager .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name a,
+#completion_prompt_manager .completion_prompt_manager_prompt_disabled .prompt_manager_prompt_tokens {
+  color: var(--sr-dust) !important;
+  text-decoration: line-through rgba(196, 30, 42, .75);
+}
+
+/* markers: dashed, italic, silent */
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt.completion_prompt_manager_marker {
+  background: transparent;
+  border: 1px dashed rgba(221, 214, 202, .22) !important;
+}
+#completion_prompt_manager .completion_prompt_manager_marker .completion_prompt_manager_prompt_name {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--sr-ash);
+}
+#completion_prompt_manager .completion_prompt_manager_marker .completion_prompt_manager_prompt_name a { color: var(--sr-ash) !important; }
+
+/* controls */
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls {
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt span span span {
+  opacity: .75;
+  filter: none;
+}
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt-manager-edit-action {
+  font-size: 0 !important;
+  background: svg(icon-quill) center / 17px no-repeat;
+}
+#completion_prompt_manager .prompt-manager-edit-action::before { content: '' !important; }
+
+/* the toggle: same diamond switch as checkboxes */
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt span span .prompt-manager-toggle-action {
+  position: relative;
+  display: block !important;
+  flex: none;
+  width: 38px !important;
+  height: 20px !important;
+  box-sizing: border-box;
+  font-size: 0 !important;
+  border: 1px solid rgba(221, 214, 202, .38);
+  background: var(--sr-crypt);
+  box-shadow: inset 0 0 0 3px var(--sr-crypt);
+  opacity: 1 !important;
+  transition: background .2s, border-color .2s, box-shadow .2s;
+}
+#completion_prompt_manager .prompt-manager-toggle-action::before {
+  content: '' !important;
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  width: 11px;
+  height: 11px;
+  transform: rotate(45deg);
+  background: #8d8680;
+  -webkit-text-fill-color: initial;
+  transition: left .2s, background .2s;
+}
+#completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt span span .prompt-manager-toggle-action.fa-toggle-on {
+  background: var(--sr-wine-hot);
+  border-color: var(--sr-blood);
+  box-shadow: 0 0 10px rgba(196, 30, 42, .4), inset 0 0 0 3px #3a0a10;
+}
+#completion_prompt_manager .prompt-manager-toggle-action.fa-toggle-on::before {
+  left: 21px;
+  background: var(--sr-bone);
+  box-shadow: inset 0 0 0 2.5px var(--sr-bone), inset 0 0 0 5.5px var(--sr-blood);
+}
+
+/* ---------- character list & persona avatars ---------- */
+#rm_print_characters_block .avatar img,
+#user_avatar_block .avatar img,
+.avatar-container .avatar img {
+  border: 2px solid var(--sr-silver) !important;
+  box-shadow: 0 0 0 3px var(--sr-ebony), 0 0 0 4px rgba(196, 30, 42, .6) !important;
+}
+.character_select.is_fav .avatar img,
+.avatar-container.selected .avatar img {
+  border-color: var(--sr-blood) !important;
+}
+.character_select .ch_name, .avatar-container .ch_name {
+  font-family: var(--sr-caps);
+  font-weight: 700;
+  color: var(--sr-bone);
+}
+
+/* ---------- toasts ---------- */
+#toast-container > div {
+  background-color: var(--sr-coffin) !important;
+  border: 1px solid var(--sr-blood-line) !important;
+  border-radius: 2px !important;
+  font-family: var(--sr-serif);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .7) !important;
+  opacity: 1 !important;
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 1000px) {
+  :root { --sr-ava-w: 80px; --sr-ava-h: 104px; }
+  #chat .mes .mesAvatarWrapper { margin-right: 12px; }
+  #chat .mes[is_user="true"] .mesAvatarWrapper { margin: 0 0 0 12px; }
+  #chat .mes { padding: 14px 14px 12px !important; margin-bottom: 18px !important; }
+  #chat .mes .name_text { font-size: calc(var(--mainFontSize) * 1.25); }
+  #chat .mes_text { font-size: calc(var(--mainFontSize) * 1.12); }
+}
